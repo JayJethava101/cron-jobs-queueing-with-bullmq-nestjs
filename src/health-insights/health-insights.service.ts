@@ -29,6 +29,9 @@ export class HealthInsightsService {
       const users = await this.getActiveUsers();
       this.logger.log(`Found ${users.length} active users for health insights`);
 
+      // Get current date for idempotency (YYYY-MM-DD format)
+      const today = new Date().toISOString().split("T")[0];
+
       // Queue a job for each user
       for (const user of users) {
         await this.healthInsightsQueue.add(
@@ -37,7 +40,7 @@ export class HealthInsightsService {
           {
             ...QUEUE_JOB_CONFIG.healthInsights,
             priority: user.isPremium ? 1 : 5,
-            jobId: `health-insights-${user.userId}-${Date.now()}`,
+            jobId: `health-insights-${user.userId}-${today}`, // Idempotent: one job per user per day
           },
         );
       }

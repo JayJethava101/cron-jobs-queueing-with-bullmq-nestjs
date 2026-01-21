@@ -11,6 +11,7 @@ export const QUEUE_JOB_CONFIG = {
       type: "exponential" as const,
       delay: 60000, // 1 minute base delay (1min, 2min, 4min)
     },
+    timeout: 300000, // 5 minutes - job will fail if it takes longer
     removeOnComplete: true,
     removeOnFail: false,
   } as JobOptions,
@@ -21,6 +22,7 @@ export const QUEUE_JOB_CONFIG = {
       type: "exponential" as const,
       delay: 3600000, // 1 hour base delay (1h, 2h, 4h, 8h, 16h)
     },
+    timeout: 600000, // 10 minutes - job will fail if it takes longer
     removeOnComplete: true,
     removeOnFail: false,
   } as JobOptions,
