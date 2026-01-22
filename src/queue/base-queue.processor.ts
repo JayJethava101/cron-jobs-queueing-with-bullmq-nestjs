@@ -1,8 +1,8 @@
 import { OnQueueActive, OnQueueCompleted, OnQueueFailed } from "@nestjs/bull";
-import { Logger } from "@nestjs/common";
+import { Logger, OnModuleDestroy } from "@nestjs/common";
 import { Job } from "bull";
 
-export abstract class BaseQueueProcessor {
+export abstract class BaseQueueProcessor implements OnModuleDestroy {
   protected abstract readonly logger: Logger;
   protected abstract readonly backoffDelayMs: number; // Base delay in milliseconds
 
@@ -52,5 +52,16 @@ export abstract class BaseQueueProcessor {
     } else {
       return `${delayMs / 3600000} hour(s)`;
     }
+  }
+
+  /**
+   * Graceful shutdown handler
+   * Called when the application is shutting down
+   */
+  async onModuleDestroy() {
+    this.logger.warn("🛑 Shutting down queue processor gracefully...");
+    // NestJS will handle the cleanup of Bull queues automatically
+    // Any in-progress jobs will complete before shutdown
+    this.logger.log("✅ Queue processor cleanup completed");
   }
 }

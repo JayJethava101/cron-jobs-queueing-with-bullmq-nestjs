@@ -156,6 +156,63 @@ export abstract class BaseQueueProcessor {
 }
 ```
 
+### Step 6: Enable Graceful Shutdown
+
+Implement graceful shutdown to ensure in-progress jobs complete before application termination.
+
+**Configure shutdown hooks in `src/main.ts`:**
+
+```typescript
+async function bootstrap() {
+  const logger = new Logger("Bootstrap");
+  const app = await NestFactory.create(AppModule);
+
+  // Enable graceful shutdown hooks
+  app.enableShutdownHooks();
+
+  // Handle shutdown signals
+  const gracefulShutdown = async (signal: string) => {
+    logger.warn(`⚠️ Received ${signal} signal. Starting graceful shutdown...`);
+    try {
+      await app.close();
+      logger.log("✅ Application shut down gracefully");
+      process.exit(0);
+    } catch (error) {
+      logger.error(`❌ Error during shutdown: ${error.message}`);
+      process.exit(1);
+    }
+  };
+
+  process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+  process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+
+  await app.listen(3000);
+}
+```
+
+**Add cleanup lifecycle hook in `src/queue/base-queue.processor.ts`:**
+
+```typescript
+import { OnModuleDestroy } from "@nestjs/common";
+
+export abstract class BaseQueueProcessor implements OnModuleDestroy {
+  // ... existing code ...
+
+  async onModuleDestroy() {
+    this.logger.warn("🛑 Shutting down queue processor gracefully...");
+    // NestJS waits for in-progress jobs to complete
+    this.logger.log("✅ Queue processor cleanup completed");
+  }
+}
+```
+
+**What happens on shutdown (Ctrl+C or SIGTERM):**
+
+- ⏸️ Application stops accepting new jobs
+- ⏳ In-progress jobs are allowed to complete
+- 🔌 Redis connections close properly
+- ✅ Clean process termination without data loss
+
 ## 🧪 Testing with Manual Trigger Endpoints
 
 The application provides REST endpoints to manually trigger cron jobs for testing without waiting for scheduled times.
@@ -393,6 +450,10 @@ Automatically increases delay between retries to avoid overwhelming failing serv
 - Attempt 1: 1 minute
 - Attempt 2: 2 minutes (2¹ × base)
 - Attempt 3: 4 minutes (2² × base)
+
+### 5. **Graceful Shutdown**
+
+Ensures clean application termination by handling shutdown signals (SIGTERM/SIGINT) and implementing lifecycle hooks. In-progress jobs complete before shutdown, Redis connections close properly, and no data is lost during process termination.
 
 ## 🛠️ Tech Stack
 

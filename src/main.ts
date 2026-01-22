@@ -6,6 +6,27 @@ async function bootstrap() {
   const logger = new Logger("Bootstrap");
   const app = await NestFactory.create(AppModule);
 
+  // Enable graceful shutdown hooks
+  app.enableShutdownHooks();
+
+  // Handle shutdown signals
+  const gracefulShutdown = async (signal: string) => {
+    logger.warn(
+      `\n⚠️  Received ${signal} signal. Starting graceful shutdown...`,
+    );
+    try {
+      await app.close();
+      logger.log("✅ Application shut down gracefully");
+      process.exit(0);
+    } catch (error) {
+      logger.error(`❌ Error during shutdown: ${error.message}`);
+      process.exit(1);
+    }
+  };
+
+  process.on("SIGTERM", () => gracefulShutdown("SIGTERM"));
+  process.on("SIGINT", () => gracefulShutdown("SIGINT"));
+
   const port = process.env.PORT || 3000;
   await app.listen(port);
 
